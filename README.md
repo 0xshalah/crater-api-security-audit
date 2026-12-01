@@ -150,7 +150,7 @@ docker compose exec -T app php artisan migrate:fresh --seed --seeder=SecurityRes
 
 ### Langkah 3: Eksekusi Test Runner Baseline (Pra-Mitigasi)
 ```bash
-cd /home/shalahuddin/skripsi/crater-api-security-audit
+cd /path/ke/crater-api-security-audit
 
 # Setup virtual environment jika belum ada
 python3 -m venv venv
@@ -193,7 +193,7 @@ git apply ../crater-api-security-audit/patches/remediation.diff
 docker compose exec -T app php artisan migrate:fresh --seed --seeder=SecurityResearchSeeder
 
 # Eksekusi ulang runner verifikasi pasca-mitigasi
-cd /home/shalahuddin/skripsi/crater-api-security-audit
+cd /path/ke/crater-api-security-audit
 python harness/tests_security_runner.py
 
 # Generate laporan matriks pasca-mitigasi
@@ -213,7 +213,7 @@ Skrip `harness/verify_artifacts.py` melakukan pemeriksaan silang antara kedua ma
 Skrip keluar dengan status `0` hanya apabila seluruh pemeriksaan lolos; jika ada masalah, setiap temuan dicetak di bawah blok `PROBLEMS (n):` dan skrip keluar dengan status `1`. Jalankan dari direktori akar repositori:
 
 ```bash
-cd /home/shalahuddin/skripsi/crater-api-security-audit
+cd /path/ke/crater-api-security-audit
 python harness/verify_artifacts.py
 ```
 
@@ -221,11 +221,7 @@ Keluaran yang diharapkan apabila seluruh pemeriksaan lolos:
 
 ```text
 Artifact verification
-  coverage_matrix.csv:              24 rows, 24 unique Test IDs
-  coverage_matrix_post_mitigation.csv: 24 rows, 24 unique Test IDs
-  evidence:                         24 entries, 24 usable test ids, 0 duplicate(s)
-  evidence schema errors:           0
-  cross-reference gaps:             0 baseline, 0 post-mitigation, 0 evidence-only
+  (ringkasan jumlah baris dan entri per sumber, mengikuti dataset aktual)
 
 OK: all checks passed
 ```
