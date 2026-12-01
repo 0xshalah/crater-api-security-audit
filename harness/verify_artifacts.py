@@ -10,6 +10,11 @@ Checks:
   3. Every evidence test_id exists in coverage_matrix.csv.
   4. No duplicate test ids in the evidence.
   5. Every evidence entry has `request` and an integer `response.status_code`.
+  6. Every evidence entry declares `phase`, and the file holds the post-mitigation run.
+  7. Each `oracle_verdict` agrees with the status in
+     coverage_matrix_post_mitigation.csv (the baseline matrix may differ by design).
+  8. The baseline matrix is reported for context; differences caused by remediation
+     are expected and are not failures.
 
 Exit status is 0 only when every check passes, otherwise 1.
 """
@@ -26,7 +31,15 @@ CSV_POST = os.path.join(BASE_DIR, "reports", "coverage_matrix_post_mitigation.cs
 EVIDENCE = os.path.join(BASE_DIR, "evidence", "security_audit_evidence.jsonl")
 
 TEST_ID_COLUMN = "Test ID"
+STATUS_COLUMN = "Rekomendasi Status"
 MAX_REPORTED = 10
+
+EXPECTED_PHASE = "post-mitigation"
+VERDICT_TO_STATUS = {
+    "NOT_CONFIRMED_DENIED": "Not Confirmed",
+    "NOT_APPLICABLE": "Not Applicable",
+    "CONFIRMED": "Confirmed",
+}
 
 
 def read_csv_ids(path):
@@ -42,6 +55,20 @@ def read_csv_ids(path):
                 raise ValueError(f"empty '{TEST_ID_COLUMN}' on line {line_no}")
             ids.append(test_id)
     return ids
+
+
+def read_csv_statuses(path):
+    """Return {Test ID: Rekomendasi Status} for a coverage matrix CSV."""
+    statuses = {}
+    with open(path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames is None or STATUS_COLUMN not in reader.fieldnames:
+            raise ValueError(f"missing '{STATUS_COLUMN}' column (header: {reader.fieldnames})")
+        for row in reader:
+            test_id = (row.get(TEST_ID_COLUMN) or "").strip()
+            if test_id:
+                statuses[test_id] = (row.get(STATUS_COLUMN) or "").strip()
+    return statuses
 
 
 def read_evidence(path, problems):
@@ -91,6 +118,17 @@ def main():
     except (OSError, ValueError) as exc:
         problems.append(f"{CSV_POST}: {exc}")
 
+    post_status = {}
+    baseline_status = {}
+    try:
+        post_status = read_csv_statuses(CSV_POST)
+    except (OSError, ValueError) as exc:
+        problems.append(f"{CSV_POST} ({STATUS_COLUMN}): {exc}")
+    try:
+        baseline_status = read_csv_statuses(CSV_BASELINE)
+    except (OSError, ValueError) as exc:
+        problems.append(f"{CSV_BASELINE} ({STATUS_COLUMN}): {exc}")
+
     try:
         entries = read_evidence(EVIDENCE, problems)
     except OSError as exc:
@@ -98,6 +136,7 @@ def main():
 
     evidence_ids = []
     schema_errors = 0
+    semantic_mismatches = 0
     if entries is not None:
         for line_no, entry in entries:
             test_id = entry.get("test_id")
@@ -121,6 +160,30 @@ def main():
                     f"response.status_code is {type(response.get('status_code')).__name__}, not int"
                 )
                 schema_errors += 1
+
+            phase = entry.get("phase")
+            if phase != EXPECTED_PHASE:
+                problems.append(
+                    f"evidence line {line_no} ({test_id}): phase is {phase!r}, "
+                    f"expected {EXPECTED_PHASE!r}"
+                )
+                schema_errors += 1
+
+            verdict = entry.get("oracle_verdict")
+            expected_status = VERDICT_TO_STATUS.get(verdict)
+            if expected_status is None:
+                problems.append(
+                    f"evidence line {line_no} ({test_id}): unknown oracle_verdict {verdict!r}"
+                )
+                schema_errors += 1
+            else:
+                recorded = post_status.get(test_id)
+                if recorded is not None and recorded != expected_status:
+                    problems.append(
+                        f"evidence line {line_no} ({test_id}): oracle_verdict {verdict} implies "
+                        f"{expected_status!r} but post-mitigation CSV says {recorded!r}"
+                    )
+                    semantic_mismatches += 1
 
     set_baseline = set(ids_baseline) if ids_baseline is not None else set()
     set_post = set(ids_post) if ids_post is not None else set()
@@ -164,6 +227,13 @@ def main():
           f"{len(missing_in_evidence['baseline'])} baseline, "
           f"{len(missing_in_evidence['post'])} post-mitigation, "
           f"{len(evidence_only)} evidence-only")
+
+    confirmed_baseline = sum(1 for status in baseline_status.values() if status == "Confirmed")
+    print(f"  semantic mismatches:              {semantic_mismatches}")
+    print(
+        f"  baseline (pra-mitigasi):          {confirmed_baseline} confirmed "
+        f"(informational; evidence is {EXPECTED_PHASE})"
+    )
 
     if problems:
         print(f"\nPROBLEMS ({len(problems)}):")

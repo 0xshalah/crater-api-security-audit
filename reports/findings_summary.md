@@ -1,6 +1,8 @@
 # Findings Summary
 
-Semua angka dan status pada laporan ini dihitung dari `reports/coverage_matrix.csv`. `evidence/security_audit_evidence.jsonl` digunakan sebagai rujukan bukti/konteks.
+Laporan ini merangkum **kondisi pra-mitigasi (baseline)**. Semua angka dan status dihitung dari `reports/coverage_matrix.csv`; `reports/coverage_matrix_post_mitigation.csv` memuat hasil setelah patch remediasi.
+
+Bukti mentah `evidence/security_audit_evidence.jsonl` berasal dari **run pasca-mitigasi** (`phase = post-mitigation`) dan dipakai untuk membuktikan temuan baseline tidak lagi muncul setelah remediasi. Karena itu verdict di evidence memang berbeda dari status baseline; `harness/verify_artifacts.py` memeriksa kesesuaian evidence dengan matriks pasca-mitigasi, bukan dengan baseline.
 
 ## Ringkasan
 
