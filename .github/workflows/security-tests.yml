@@ -11,7 +11,25 @@ on:
   workflow_dispatch:
 
 jobs:
+  verify-artifacts:
+    name: Artifact Consistency (fast)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Audit Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify coverage matrices against evidence
+        run: python harness/verify_artifacts.py
+
   security-audit:
+    needs: verify-artifacts
     name: Crater REST API Security & Regression Suite
     runs-on: ubuntu-latest
     timeout-minutes: 25
