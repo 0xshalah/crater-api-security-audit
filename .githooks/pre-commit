@@ -1,0 +1,12 @@
+#!/bin/sh
+# Jalankan verifikasi artefak bila reports/ atau evidence/ ikut di-commit.
+PY=python3
+command -v python3 >/dev/null 2>&1 || PY=python
+
+if git diff --cached --name-only | grep -qE '^(reports/|evidence/)'; then
+  echo "[pre-commit] memeriksa konsistensi artefak..."
+  "$PY" harness/verify_artifacts.py || {
+    echo "[pre-commit] commit dibatalkan: artefak tidak konsisten."
+    exit 1
+  }
+fi
