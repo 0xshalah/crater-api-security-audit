@@ -200,6 +200,36 @@ python harness/tests_security_runner.py
 python harness/generate_coverage_matrix.py reports/coverage_matrix_post_mitigation.md reports/coverage_matrix_post_mitigation.csv
 ```
 
+### Verifikasi Artefak Otomatis
+
+Skrip `harness/verify_artifacts.py` melakukan pemeriksaan silang antara kedua matriks cakupan dengan bukti audit mentah (`evidence/security_audit_evidence.jsonl`). Skrip ini memeriksa lima hal:
+
+1. Setiap `Test ID` pada `reports/coverage_matrix.csv` ada di dalam evidence.
+2. Setiap `Test ID` pada `reports/coverage_matrix_post_mitigation.csv` ada di dalam evidence.
+3. Setiap `test_id` pada evidence ada di dalam `reports/coverage_matrix.csv`.
+4. Tidak ada `test_id` duplikat pada evidence.
+5. Setiap entri evidence memiliki `request` dan `response.status_code` bertipe integer.
+
+Skrip keluar dengan status `0` hanya apabila seluruh pemeriksaan lolos; jika ada masalah, setiap temuan dicetak di bawah blok `PROBLEMS (n):` dan skrip keluar dengan status `1`. Jalankan dari direktori akar repositori:
+
+```bash
+cd /home/shalahuddin/skripsi/crater-api-security-audit
+python harness/verify_artifacts.py
+```
+
+Keluaran yang diharapkan apabila seluruh pemeriksaan lolos:
+
+```text
+Artifact verification
+  coverage_matrix.csv:              24 rows, 24 unique Test IDs
+  coverage_matrix_post_mitigation.csv: 24 rows, 24 unique Test IDs
+  evidence:                         24 entries, 24 usable test ids, 0 duplicate(s)
+  evidence schema errors:           0
+  cross-reference gaps:             0 baseline, 0 post-mitigation, 0 evidence-only
+
+OK: all checks passed
+```
+
 ---
 
 ## 7. Lisensi & Hak Penggunaan
